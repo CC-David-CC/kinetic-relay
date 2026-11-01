@@ -32,9 +32,9 @@ Loading, reset, launch and every reopen start paused.
 ## Verification
 
 ```sh
-npm ci --prefix apps/system/kinetic-relay --ignore-scripts
-npm run typecheck --prefix apps/system/kinetic-relay
-npm test --prefix apps/system/kinetic-relay
+npm ci --prefix apps/games/02-three-physics-xr/kinetic-relay --ignore-scripts
+npm run typecheck --prefix apps/games/02-three-physics-xr/kinetic-relay
+npm test --prefix apps/games/02-three-physics-xr/kinetic-relay
 ```
 
 The model tests cover transactional joint edits, one launcher impulse, ordered
