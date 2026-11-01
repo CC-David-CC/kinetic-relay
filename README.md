@@ -1,47 +1,51 @@
 # Kinetic Relay
 
-**Rube-Goldberg mechanism puzzle · Three.js + Rapier · single-player · phone required · immersive XR required**
+Kinetic Relay is a single-player Three.js/Rapier tabletop mechanism puzzle. It
+implements eight compact puzzle layouts with a bounded mechanism kit, pivot
+joints, ordered checkpoints and a physical bell body.
 
-> Planned design, not implemented or browser-tested. `index.pseudo.mjs` is an explanatory entry point, not a playable game.
+## User workflow
 
-## Experience
+- Build while paused by adding or tapping mechanisms.
+- Select a mechanism to rotate it; select two mechanisms and add a pivot joint.
+- Launch the marble once. Reset the puzzle before launching again.
+- Pass the checkpoint gates in order and drive the marble into the bell sensor.
+- Pause, step one physics tick, reset, save to My files, close and reopen.
+- Losing desktop focus, changing workspaces, minimizing, rolling up or leaving
+  the browser pauses an active trial. Resume is explicit.
 
-Arrange a few levers, hinged gates and marbles so one initial push rings a bell.
-
-## What this demonstrates
-
-- Revolute joints and constraints
-- Sensors and event sequencing
-- Mechanism inspection and rewind-by-reset
-
-## Rules and complete loop
-
-- Arrange a limited kit while paused; no script editing. One launch impulse begins a trial.
-- Ring the bell after required checkpoints in order. The bell is a physical sensor plus objective state, not a Rive event.
-- Retry recreates the authored initial state. Mechanism construction and trial state are explicitly distinct.
-
-## Bounded polished release
-
-Eight puzzles; lever, seesaw, hinged door, pendulum and domino pieces; bounded free-build.
-
-- Joint axes visible in edit mode
-- One-step inspection without replaying audio bursts
-- Clear failed-checkpoint explanation
-
-No multiplayer, accounts, server simulation or generic editor is required. Start, rules/help, play/activity, pause, outcome/goal feedback and retry must all be complete. Settings include volume/mute, reduced motion, contrast and game-specific options where meaningful. State changes occur in the game model; animations illustrate them.
-
-## Rive inside this app
-
-Animated bell housing and checkpoint panel, reacting to real sensor outcomes. The requested asset is `relay-bell.riv`; it is **not included**. See [RIVE.md](RIVE.md) for the authoring/integration contract. A placeholder or unrelated animated logo does not satisfy this requirement.
+The app exports synchronous `mount(host)` and returns `{element, dispose}`
+immediately. Each window owns one Rapier world, one Three.js renderer, one
+AudioContext and independent state. `dispose()` is idempotent and releases the
+Rapier world, animation loop, listeners, observers, geometry, materials,
+subscribers and audio.
 
 ## Save behavior
 
-Build definitions are portable project data; active-trial snapshot is same-build only. See [SAVE.md](SAVE.md). Loading starts paused; resume is explicit. Entering/exiting XR preserves the live current state even when exported saves are checkpoints.
+`Save to My files` writes a versioned `.game.json` document with app id
+`kinetic-relay`. It includes the portable build and joints plus the exact
+same-build Rapier snapshot, logical tick, ordered checkpoint state, launch flag
+and completion records. Loading validates the complete document and matching
+physics-build fingerprint off to the side, then replaces the current relay.
+Loading, reset, launch and every reopen start paused.
 
-## Build sequence
+## Verification
 
-Implement the rule loop in [gameplay.pseudo.txt](gameplay.pseudo.txt); bind the exact app lifecycle from [index.pseudo.mjs](index.pseudo.mjs); complete [CONTROLS.md](CONTROLS.md); author/integrate [RIVE.md](RIVE.md); then satisfy [ACCEPTANCE.md](ACCEPTANCE.md). The full XR flow and game-specific presentation are in [XR.md](XR.md).
+```sh
+npm ci --prefix apps/system/kinetic-relay --ignore-scripts
+npm run typecheck --prefix apps/system/kinetic-relay
+npm test --prefix apps/system/kinetic-relay
+```
 
-Target wave: **3**. Integrator first reads [AGENTS.md](../../AGENTS.md); do not guess host APIs from symbolic helper names.
+The model tests cover transactional joint edits, one launcher impulse, ordered
+checkpoint state, reset constraint removal, XR state continuity and exact
+snapshot restoration with stable logical IDs.
 
-Use original/licensed artwork and audio. Keep the scope small enough to polish; expand content only after the release gates pass.
+## Incomplete gates
+
+- `relay-bell.riv` has not been supplied. The checkpoint panel and bell use a
+  clearly labeled procedural fallback; the Rive acceptance gate remains open.
+- A basic app-owned WebXR entry/exit path is implemented, but no physical
+  Galaxy XR headset or immersive target-ray test was available.
+- Physical-phone input, final mechanism artwork/audio, all eight full puzzle
+  playthroughs and performance/thermal measurements remain unverified.
