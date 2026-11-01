@@ -1,0 +1,128 @@
+{
+  "category": "02-three-physics-xr",
+  "id": "kinetic-relay",
+  "title": "Kinetic Relay",
+  "genre": "Rube-Goldberg mechanism puzzle",
+  "pitch": "Arrange a few levers, hinged gates and marbles so one initial push rings a bell.",
+  "capabilities": [
+    "Revolute joints and constraints",
+    "Sensors and event sequencing",
+    "Mechanism inspection and rewind-by-reset"
+  ],
+  "rules": [
+    "Arrange a limited kit while paused; no script editing. One launch impulse begins a trial.",
+    "Ring the bell after required checkpoints in order. The bell is a physical sensor plus objective state, not a Rive event.",
+    "Retry recreates the authored initial state. Mechanism construction and trial state are explicitly distinct."
+  ],
+  "content": "Eight puzzles; lever, seesaw, hinged door, pendulum and domino pieces; bounded free-build.",
+  "state": [
+    "build layout and joint definitions",
+    "challenge id and ordered sensors",
+    "trial tick and world snapshot",
+    "launch-used flag",
+    "completion records"
+  ],
+  "actions": [
+    {
+      "command": "place-mechanism",
+      "desktop": "Palette plus placement gizmo",
+      "phone": "Palette, tap position, rotate buttons",
+      "xr": "Bench kit and constrained placement handles"
+    },
+    {
+      "command": "connect-joint",
+      "desktop": "Select two allowed connection points",
+      "phone": "Tap marked connection points",
+      "xr": "Ray-select marked connection points"
+    },
+    {
+      "command": "launch",
+      "desktop": "Launch button",
+      "phone": "Launch button",
+      "xr": "Large bench Launch control"
+    },
+    {
+      "command": "inspect",
+      "desktop": "Pause/one-step buttons",
+      "phone": "Pause/one-step buttons",
+      "xr": "Panel Pause/Step controls"
+    }
+  ],
+  "rive": {
+    "asset": "relay-bell.riv",
+    "role": "Animated bell housing and checkpoint panel, reacting to real sensor outcomes.",
+    "properties": {
+      "checkpoints": "integer",
+      "trialActive": "boolean"
+    },
+    "events": [
+      "ring",
+      "checkpoint",
+      "timeout"
+    ],
+    "states": [
+      "ready",
+      "running",
+      "ringing",
+      "timeout"
+    ],
+    "artboard": "Main",
+    "stateMachine": "Presentation",
+    "assetStatus": "to_author"
+  },
+  "polish": [
+    "Joint axes visible in edit mode",
+    "One-step inspection without replaying audio bursts",
+    "Clear failed-checkpoint explanation"
+  ],
+  "tests": [
+    "Invalid joint connection cannot leave a half-created joint.",
+    "Launch applies only one impulse.",
+    "Bell requires ordered checkpoints.",
+    "Reset removes all old constraints.",
+    "Save/load maps stable ids to restored joint handles.",
+    "Desktop and XR actions produce equivalent mechanism definitions."
+  ],
+  "loop": [
+    "validate edit commands against allowed connectors",
+    "commit bodies/joints as one build transaction",
+    "on launch reset world from build and apply impulse",
+    "step world and consume ordered sensor events",
+    "evaluate bell goal; expose step inspection"
+  ],
+  "save": "Build definitions are portable project data; active-trial snapshot is same-build only.",
+  "wave": 3,
+  "xr_mode": "tabletop",
+  "xr_presentation": "Small mechanical bench with manipulators and a readable Rive checkpoint panel.",
+  "comfort": "No physically required bending or reaching outside the reachable work area; bench height adjustable.",
+  "specVersion": 1,
+  "status": "planned",
+  "implementation": "not_started",
+  "runtimeTests": "not_run",
+  "engine": "Three.js + Rapier",
+  "singlePlayer": true,
+  "phoneRequired": true,
+  "mountContract": {
+    "export": "mount",
+    "synchronous": true,
+    "returns": [
+      "element",
+      "dispose"
+    ],
+    "productionEntry": "index.mjs",
+    "suppliedEntry": "index.pseudo.mjs"
+  },
+  "xrRequired": true,
+  "riveRequired": true,
+  "riveAssetIncluded": false,
+  "documentKind": "Build definitions are portable project data; active-trial snapshot is same-build only.",
+  "sources": [
+    "S04",
+    "S05",
+    "S06",
+    "S07",
+    "S08",
+    "S12",
+    "S13"
+  ]
+}
