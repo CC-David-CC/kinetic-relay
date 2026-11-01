@@ -4,7 +4,7 @@
 .relay-layout{display:flex;flex:1 1 auto;gap:8px;min-height:320px}
 .relay-stage{position:relative;flex:1 1 520px;min-height:320px;overflow:hidden;border:1px solid #718078;background:#202b2e;touch-action:none}
 .relay-stage canvas{display:block;width:100%!important;height:100%!important}
-.relay-side{display:flex;flex:0 1 260px;flex-direction:column;gap:8px;min-width:200px}
+.relay-side{display:flex;flex:0 1 260px;flex-direction:column;gap:8px;min-width:200px;min-height:0;overflow:auto}
 .relay-panel{padding:10px;border:1px solid #86958d;border-radius:8px;background:#f8faf4}
 .relay-panel strong{display:block;margin-bottom:4px}
 .relay-rive{border-color:#b58c35;background:#fff5d6;color:#5b430e}
