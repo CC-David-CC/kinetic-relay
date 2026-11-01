@@ -12,6 +12,7 @@
 .relay-notice[hidden]{display:none}
 .relay-status{min-height:1.4em}
 .relay-help summary,.relay-save summary,.relay-settings summary{cursor:pointer;min-height:32px}
+.relay-help:not([open])>:not(summary),.relay-save:not([open])>.relay-save-fields,.relay-settings:not([open])>:not(summary){display:none}
 .relay-save-fields input{flex:1;min-width:150px}
 .relay-actions button{flex:1 1 78px;touch-action:none}
 .relay-checkpoints{display:flex;gap:5px;flex-wrap:wrap;margin-top:5px}
