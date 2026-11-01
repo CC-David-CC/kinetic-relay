@@ -49,3 +49,8 @@ snapshot restoration with stable logical IDs.
   Galaxy XR headset or immersive target-ray test was available.
 - Physical-phone input, final mechanism artwork/audio, all eight full puzzle
   playthroughs and performance/thermal measurements remain unverified.
+
+The isolated `tests/kinetic-relay-save-review.test.mjs` verifies single-step
+unsaved-work protection, deletion of the current save, and save-copy sync and
+reopen on desktop and emulated phone. Physical touch, XR hardware and a full
+eight-puzzle playthrough remain untested.

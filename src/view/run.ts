@@ -213,6 +213,7 @@ export async function startView(host: Host, signal: AbortSignal): Promise<ViewHa
     openButton.disabled = value;
     launchButton.disabled = value;
     resetButton.disabled = value;
+    syncInfo();
   };
 
   function current(): RelaySession {
@@ -348,10 +349,14 @@ export async function startView(host: Host, signal: AbortSignal): Promise<ViewHa
       `${session.phase.toUpperCase()} · ${session.paused ? "Paused" : "Running"} · tick ${session.tick} · ` +
       `${progress.done}/${progress.total} checkpoints · ${session.bodiesView().length} pieces`;
     pauseButton.textContent = session.paused ? "Resume" : "Pause";
-    pauseButton.disabled = session.phase !== "running";
-    stepButton.disabled = session.phase !== "running";
+    pauseButton.disabled = busy || session.phase !== "running";
+    stepButton.disabled = busy || session.phase !== "running";
     launchButton.disabled = session.phase !== "build" || busy;
-    challenge.disabled = session.phase === "running";
+    challenge.disabled = busy || session.phase === "running";
+    piece.disabled = busy;
+    addButton.disabled = busy;
+    rotateButton.disabled = busy;
+    connectButton.disabled = busy;
     const markers = [...checkpointList.children];
     for (let index = 0; index < progress.total; index++) {
       markers[index]?.classList.toggle("done", index < progress.done);
@@ -360,6 +365,7 @@ export async function startView(host: Host, signal: AbortSignal): Promise<ViewHa
   }
 
   function launch() {
+    if (busy || !valid()) return;
     const live = current();
     if (!live.launch()) {
       tell("Reset the puzzle before launching again.");
@@ -373,6 +379,7 @@ export async function startView(host: Host, signal: AbortSignal): Promise<ViewHa
   }
 
   function togglePause() {
+    if (busy || !valid()) return;
     const live = current();
     if (!live.togglePause()) return;
     accumulator = 0;
@@ -383,12 +390,16 @@ export async function startView(host: Host, signal: AbortSignal): Promise<ViewHa
   }
 
   function stepOnce() {
-    current().stepOnce();
+    if (busy || !valid()) return;
+    const live = current(), before = live.tick;
+    live.stepOnce();
+    if (live.tick !== before) mark();
     syncInfo();
     tell("Advanced one physics tick.");
   }
 
   function addMechanism() {
+    if (busy || !valid()) return;
     const live = current();
     const kind = piece.value as PieceKind;
     const x = 1.7 + (live.build.filter(item => item.kind !== "marble" && item.kind !== "bell").length % 7) * 0.72;
@@ -402,6 +413,7 @@ export async function startView(host: Host, signal: AbortSignal): Promise<ViewHa
   }
 
   function rotateSelected() {
+    if (busy || !valid()) return;
     if (selectedId === null || !current().rotatePiece(selectedId)) {
       tell("Select a mechanism that can be rotated.");
       return;
@@ -411,6 +423,7 @@ export async function startView(host: Host, signal: AbortSignal): Promise<ViewHa
   }
 
   function connectSelected() {
+    if (busy || !valid()) return;
     if (selectedId === null || previousSelectedId === null) {
       tell("Select two mechanisms before connecting them.");
       return;
@@ -504,6 +517,7 @@ export async function startView(host: Host, signal: AbortSignal): Promise<ViewHa
         expected = old.version;
       } catch (error) {
         if ((error as Error).message !== "File not found.") throw error;
+        if (target === savedPath && savedVersion) throw new Error("The saved relay was removed. Save a copy or reopen it.");
       }
       if (!valid() || !context.valid()) return;
       const result = await context.files.write(target, data, expected);
@@ -673,7 +687,7 @@ export async function startView(host: Host, signal: AbortSignal): Promise<ViewHa
     const boardPlane = new THREE.Plane(new THREE.Vector3(0, 1, 0), -0.7);
     const point = new THREE.Vector3();
     const pick = (event: PointerEvent) => {
-      if (!renderer || !camera || !session) return;
+      if (busy || !valid() || !renderer || !camera || !session) return;
       const rect = renderer.domElement.getBoundingClientRect();
       pointer.x = (event.clientX - rect.left) / rect.width * 2 - 1;
       pointer.y = -(event.clientY - rect.top) / rect.height * 2 + 1;
@@ -722,7 +736,7 @@ export async function startView(host: Host, signal: AbortSignal): Promise<ViewHa
     disposables.push(observer);
 
     challenge.addEventListener("change", () => {
-      if (!session) return;
+      if (!session || busy) { if (session) challenge.value = String(session.challengeId); return; }
       if (session.setChallenge(Number(challenge.value))) {
         if (scene) scene.userData.completeAnnounced = false;
         selectedId = null;
