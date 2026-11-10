@@ -54,3 +54,7 @@ The isolated `tests/kinetic-relay-save-review.test.mjs` verifies single-step
 unsaved-work protection, deletion of the current save, and save-copy sync and
 reopen on desktop and emulated phone. Physical touch, XR hardware and a full
 eight-puzzle playthrough remain untested.
+
+## Design requirements
+
+The original [design brief, controls, save rules, artwork and acceptance plans](design/README.md) are retained as reference. They describe targets; the implementation and qualification status above takes precedence.
