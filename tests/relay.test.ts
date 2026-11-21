@@ -1,4 +1,4 @@
-import {afterAll, describe, expect, it} from "vitest";
+import {afterAll, describe, expect, it} from "./test-shim.ts";
 import {
   BUILD_FINGERPRINT,
   CHALLENGES,
@@ -6,7 +6,7 @@ import {
   decodeSave,
   encodeSave,
   sessionFromSave,
-} from "../src/model/relay.js";
+} from "../src/model/relay.ts";
 
 const sessions: RelaySession[] = [];
 const track = (session: RelaySession): RelaySession => {

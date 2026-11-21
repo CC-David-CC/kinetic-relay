@@ -20,3 +20,62 @@
 .relay-checkpoint.done{background:#85c99a;border-color:#39784b}
 .relay-checkpoint.bell{background:#f0d17c;border-color:#8f6a16}
 @media(max-width:700px){.kinetic-relay{padding:5px}.relay-layout{flex-direction:column}.relay-stage{flex-basis:340px;min-height:340px}.relay-side{min-width:0}.kinetic-relay button,.kinetic-relay select,.kinetic-relay input{min-height:44px}}
+
+
+/* Tier 1: Simplified Phone Display (< 768px) */
+@media (max-width: 768px) {
+  .kinetic-relay-app {
+    padding: 6px;
+    gap: 6px;
+  }
+  .relay-layout {
+    flex-direction: column;
+  }
+  .relay-stage {
+    min-height: 280px;
+    flex-basis: auto;
+  }
+  .relay-side {
+    min-width: 100%;
+    width: 100%;
+  }
+  .relay-toolbar button,
+  .relay-toolbar select,
+  .relay-controls button,
+  .relay-save-fields button {
+    min-height: 48px;
+  }
+}
+
+/* Tier 2: Full 1080p Desktop Display (1024px to 2559px) */
+@media (min-width: 1024px) and (max-width: 2559px) {
+  .relay-stage {
+    min-height: 520px;
+  }
+  .relay-side {
+    min-width: 300px;
+  }
+}
+
+/* Tier 3: Complete 4K UHD Display (>= 2560px) */
+@media (min-width: 2560px) {
+  .kinetic-relay-app {
+    padding: 20px;
+    gap: 16px;
+    font-size: 1.25rem;
+  }
+  .relay-stage {
+    min-height: 840px;
+  }
+  .relay-side {
+    min-width: 440px;
+  }
+  .relay-toolbar button,
+  .relay-toolbar select,
+  .relay-controls button,
+  .relay-save-fields button {
+    min-height: 54px;
+    font-size: 1.2rem;
+    padding: 10px 18px;
+  }
+}

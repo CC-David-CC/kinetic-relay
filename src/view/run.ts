@@ -673,7 +673,7 @@ export async function startView(host: Host, signal: AbortSignal): Promise<ViewHa
       if (!renderer || !camera || !stage.isConnected) return;
       const width = Math.max(1, stage.clientWidth);
       const height = Math.max(1, stage.clientHeight);
-      renderer.setSize(width, height, false);
+      renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 4)); renderer.setSize(width, height, false);
       camera.aspect = width / height;
       camera.updateProjectionMatrix();
     };

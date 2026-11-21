@@ -1,6 +1,6 @@
 import * as RAPIER from "@dimforge/rapier3d-compat";
 import type {Collider, ImpulseJoint, RigidBody, World} from "@dimforge/rapier3d-compat";
-import {Rng} from "./rng.js";
+import {Rng} from "./rng.ts";
 
 export const TICK_MS = 1000 / 60;
 export const MAX_PIECES = 24;
