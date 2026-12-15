@@ -3,7 +3,7 @@
 .kinetic-relay button,.kinetic-relay select,.kinetic-relay input{min-height:40px}
 .relay-layout{display:flex;flex:1 1 auto;gap:8px;min-height:320px}
 .relay-stage{position:relative;flex:1 1 520px;min-height:320px;overflow:hidden;border:1px solid #718078;background:#202b2e;touch-action:none}
-.relay-stage canvas{display:block;width:100%!important;height:100%!important}
+.relay-stage canvas{display:block;position:absolute;inset:0;width:100%!important;height:100%!important}
 .relay-side{display:flex;flex:0 1 260px;flex-direction:column;gap:8px;min-width:200px;min-height:0;overflow:auto}
 .relay-panel{padding:10px;border:1px solid #86958d;border-radius:8px;background:#f8faf4}
 .relay-panel strong{display:block;margin-bottom:4px}
@@ -79,3 +79,13 @@
     padding: 10px 18px;
   }
 }
+
+.kinetic-relay button, .kinetic-relay select {
+  background: #fff;
+  color: #152b22;
+  border: 1px solid #64748b;
+  border-radius: 5px;
+}
+.kinetic-relay button:hover:enabled, .kinetic-relay button:active:enabled { background: #c1ead6; }
+.kinetic-relay button:disabled { background: #e2e8f0; color: #475569; opacity: 1; }
+.kinetic-relay :is(button, select):focus-visible { outline: 3px solid #0057b8; outline-offset: -3px; }

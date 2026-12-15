@@ -8,6 +8,7 @@ export function mount(host){
   const status=make('div','relay-status','Loading Kinetic Relay…');
   body.append(status);
   const controller=new AbortController();
+  const mountedSession=host.session?.();
   let disposed=false,view=null;
   const abort=()=>controller.abort(host.signal?.reason||'View removed');
   host.signal?.addEventListener('abort',abort,{once:true});
@@ -15,6 +16,7 @@ export function mount(host){
   queueMicrotask(()=>{
     void Promise.resolve().then(async()=>{
       if(disposed||controller.signal.aborted)return;
+      if(host.session?.()!==mountedSession)throw Error('The workspace changed. Reopen this game.');
       const candidate=await startView(host,controller.signal);
       if(disposed||controller.signal.aborted){candidate.dispose();return;}
       view=candidate;

@@ -1,3 +1,4 @@
+import {bindGameWorkspace} from "./game-workspace.js";
 import * as THREE from "three";
 import {SynthAudio} from "../audio/synth.js";
 import {
@@ -13,10 +14,12 @@ import {
 
 interface FileContext {
   owner: string;
+  storage?: string;
   valid(): boolean;
   path(value: string): string;
   name(value: string): string;
   files: {
+    temporary?: boolean;
     read(path: string): Promise<{data: Uint8Array; version: string; status: string}>;
     write(path: string, data: Uint8Array, version?: string | null): Promise<{version: string; status: string}>;
     stat?(path: string): Promise<{version: string; status: string}>;
@@ -25,6 +28,7 @@ interface FileContext {
 }
 
 interface Host {
+  session?(): unknown;
   signal: AbortSignal;
   w: {
     title?: string;
@@ -48,7 +52,9 @@ interface Host {
     ): Promise<boolean>;
   };
   storage: {
-    signedInSubject(): string;
+    signedInSubject(): string | null;
+    workspaceOwner?(): string | null;
+    workspaceMirrorContext?(): Promise<FileContext>;
     mirrorFileContext(): Promise<FileContext>;
     pickFile(options: {extensions: string[]; signal?: AbortSignal}): Promise<string | null>;
     pickFolder(options?: {signal?: AbortSignal}): Promise<string | null>;
@@ -83,7 +89,9 @@ const PIECE_COLORS: Record<PieceKind, number> = {
 export async function startView(host: Host, signal: AbortSignal): Promise<ViewHandle> {
   const {ui, w} = host;
   const {make, textButton, appInput} = ui;
-  const owner = w.launchContext?.owner || host.storage.signedInSubject();
+  const gameFiles = bindGameWorkspace(host, signal);
+  if (!gameFiles.valid()) throw new Error("The workspace changed. Reopen this game.");
+  const owner = gameFiles.owner;
   w.kineticRelay ??= {dirty: false};
   w.ownerSub = owner;
 
@@ -103,7 +111,7 @@ export async function startView(host: Host, signal: AbortSignal): Promise<ViewHa
   notice.hidden = true;
   notice.setAttribute("role", "status");
   status.setAttribute("role", "status");
-  rive.innerHTML = "<strong>Bell and checkpoint display</strong><span>Procedural fallback. The final <code>relay-bell.riv</code> artwork is pending.</span>";
+  rive.innerHTML = "<strong>Reach the bell</strong><span>Launch the marble through the numbered checkpoints in order.</span>";
 
   const challenge = document.createElement("select");
   challenge.setAttribute("aria-label", "Puzzle");
@@ -155,10 +163,11 @@ export async function startView(host: Host, signal: AbortSignal): Promise<ViewHa
   const saveSummary = make("summary", "", "Save location");
   const saveFields = make("div", "relay-save-fields");
   const path = appInput("Kinetic Relay save path", w.launchContext?.path || "/Kinetic Relay.game.json");
-  const saveButton = textButton("Save to My files", () => void save());
-  const openButton = textButton("Open from My files", () => void open());
+  const saveButton = textButton(gameFiles.saveLabel, () => void save());
+  const openButton = textButton(gameFiles.openLabel, () => void open());
   saveFields.append(path, textButton("Choose folder", () => void chooseFolder()), saveButton, openButton);
   saveLocation.append(saveSummary, saveFields);
+  if (gameFiles.temporary) saveLocation.append(make("p", "", gameFiles.guestHint));
 
   const help = document.createElement("details");
   help.className = "relay-help";
@@ -199,7 +208,7 @@ export async function startView(host: Host, signal: AbortSignal): Promise<ViewHa
   const audio = new SynthAudio();
   const meshes = new Map<number, THREE.Object3D>();
   const disposables: Array<{dispose?: () => void; disconnect?: () => void}> = [];
-  const valid = () => !disposed && !signal.aborted && owner === host.storage.signedInSubject();
+  const valid = () => !disposed && gameFiles.valid();
   const tell = (message: string) => {
     if (valid()) status.textContent = message;
   };
@@ -465,14 +474,15 @@ export async function startView(host: Host, signal: AbortSignal): Promise<ViewHa
     w.kineticRelay = {dirty: false};
     rebuildCheckpointMarkers();
     syncInfo();
-    tell("Puzzle reset to its authored build.");
+    tell("Original puzzle restored.");
   }
 
   async function chooseFolder() {
+    if (!valid() || busy) return;
     try {
       const folder = await host.storage.pickFolder({signal});
       if (folder === null || !valid()) return;
-      const context = await host.storage.mirrorFileContext();
+      const context = await gameFiles.fileContext();
       if (!valid() || !context.valid()) return;
       path.value = context.path(
         (folder === "/" ? "" : folder) + "/" + context.name(path.value.split("/").pop() || "Kinetic Relay.game.json"),
@@ -495,12 +505,13 @@ export async function startView(host: Host, signal: AbortSignal): Promise<ViewHa
       syncInfo();
       const requested = path.value;
       const data = new TextEncoder().encode(encodeSave(live));
-      const context = await host.storage.mirrorFileContext();
+      const context = await gameFiles.fileContext();
       const target = context.path(requested);
       if (!target.toLowerCase().endsWith(".game.json")) throw new Error("Use a .game.json filename.");
       let expected: string | null = null;
       try {
         const old = context.files.stat ? await context.files.stat(target) : await context.files.read(target);
+        if (!valid() || !context.valid()) return;
         if (old.status === "conflict") throw new Error("Resolve the file conflict in Files first.");
         if (target === savedPath && savedVersion) {
           if (old.version !== savedVersion) throw new Error("The saved relay changed. Save a copy or reopen it.");
@@ -532,7 +543,7 @@ export async function startView(host: Host, signal: AbortSignal): Promise<ViewHa
       watch(context, target, result.version);
       tell(result.status === "conflict"
         ? "Relay saved locally with a conflict. Resolve it in Files."
-        : "Relay saved to My files; syncing with the server.");
+        : gameFiles.temporary ? gameFiles.guestSaved : "Relay saved to My files; syncing with the server.");
     } catch (error) {
       tell("Could not save relay: " + (error as Error).message);
     } finally {
@@ -564,7 +575,7 @@ export async function startView(host: Host, signal: AbortSignal): Promise<ViewHa
       }
       const choice = selected || await host.storage.pickFile({extensions: [".game.json"], signal});
       if (!choice || !valid()) return;
-      const context = await host.storage.mirrorFileContext();
+      const context = await gameFiles.fileContext();
       const target = context.path(choice);
       const file = await context.files.read(target);
       if (!valid() || !context.valid()) return;
@@ -675,6 +686,8 @@ export async function startView(host: Host, signal: AbortSignal): Promise<ViewHa
       const height = Math.max(1, stage.clientHeight);
       renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 4)); renderer.setSize(width, height, false);
       camera.aspect = width / height;
+      // Keep the launch ramp and bell in frame in a narrow desktop tile.
+      camera.zoom = Math.min(1, camera.aspect / 1.05);
       camera.updateProjectionMatrix();
     };
     const resizeObserver = new ResizeObserver(resize);

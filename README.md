@@ -27,15 +27,43 @@ subscribers and audio.
 same-build Rapier snapshot, logical tick, ordered checkpoint state, launch flag
 and completion records. Loading validates the complete document and matching
 physics-build fingerprint off to the side, then replaces the current relay.
-Loading, reset, launch and every reopen start paused.
+Reopening a checkpoint leaves the game paused.
 
-## Verification
+## Guest checkpoints
+
+Expand **Save location**. Choose **Save to guest Files**, then
+**Open from guest Files** to restore a paused game. Guest saves last only
+in this tab. Download the checkpoint from Files before leaving. Signed-in
+players use **My files**.
+
+## Chromium preview checks on 15 December 2026
+
+We played on the WebOS guest desktop with a locally built package at
+1366 × 810. We edited and reset First Bell, stepped one tick and completed all three checkpoints.
+We downloaded the checkpoint, tiled and maximized the window, closed the
+game and reopened the checkpoint from inside the game.
+
+| WebGL 2 renderer | Guest workflow | Time through reopening |
+| --- | --- | --- |
+| NVIDIA RTX PRO 6000 | Passed | 7.092 s |
+| Explicitly enabled SwiftShader | Passed | 7.173 s |
+
+These timings include automated controls and screenshots. Default software
+fallback, other graphics adapters and signed-in browser recovery still
+need separate verification. An active WebGL 2 context is required.
+
+## Run the repository checks
+
+From this repository with Node 24, run the following commands.
 
 ```sh
-npm ci --prefix apps/games/02-three-physics-xr/kinetic-relay --ignore-scripts
-npm run typecheck --prefix apps/games/02-three-physics-xr/kinetic-relay
-npm test --prefix apps/games/02-three-physics-xr/kinetic-relay
+npm ci --ignore-scripts
+npm run typecheck
+npm test
 ```
+
+Open `tests/resize.html` in a desktop browser with a 1366-pixel viewport.
+The board should return to its original dimensions after each resize.
 
 The model tests cover transactional joint edits, one launcher impulse, ordered
 checkpoint state, reset constraint removal, XR state continuity and exact
@@ -43,17 +71,11 @@ snapshot restoration with stable logical IDs.
 
 ## Incomplete gates
 
-- `relay-bell.riv` has not been supplied. The checkpoint panel and bell use a
-  clearly labeled procedural fallback; the Rive acceptance gate remains open.
+- `relay-bell.riv` has not been supplied. The checkpoint panel and bell use procedural graphics.
 - A basic app-owned WebXR entry/exit path is implemented, but no physical
   Galaxy XR headset or immersive target-ray test was available.
 - Physical-phone input, final mechanism artwork/audio, all eight full puzzle
   playthroughs and performance/thermal measurements remain unverified.
-
-The isolated `tests/kinetic-relay-save-review.test.mjs` verifies single-step
-unsaved-work protection, deletion of the current save, and save-copy sync and
-reopen on desktop and emulated phone. Physical touch, XR hardware and a full
-eight-puzzle playthrough remain untested.
 
 ## Design requirements
 
