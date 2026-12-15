@@ -1,4 +1,4 @@
-import {bindGameWorkspace} from "./game-workspace.js";
+import {bindGameWorkspace, type GameLaunch} from "./game-workspace.js";
 import * as THREE from "three";
 import {SynthAudio} from "../audio/synth.js";
 import {
@@ -33,7 +33,7 @@ interface Host {
   w: {
     title?: string;
     ownerSub?: string;
-    launchContext?: {version: 1; storage: "mirror"; path: string; owner: string};
+    launchContext?: GameLaunch;
     kineticRelay?: {dirty: boolean};
   };
   ui: {
@@ -531,12 +531,14 @@ export async function startView(host: Host, signal: AbortSignal): Promise<ViewHa
         if (target === savedPath && savedVersion) throw new Error("The saved relay was removed. Save a copy or reopen it.");
       }
       if (!valid() || !context.valid()) return;
+      const binding = await gameFiles.checkpoint(target, data);
+      if (!valid() || !context.valid()) return;
       const result = await context.files.write(target, data, expected);
       if (!valid() || !context.valid()) return;
       savedPath = target;
       savedVersion = result.version;
       if (path.value === requested) path.value = target;
-      w.launchContext = {version: 1, storage: "mirror", path: target, owner};
+      w.launchContext = binding;
       w.title = target.split("/").pop() + " — Kinetic Relay";
       w.kineticRelay = {dirty: revision !== atRevision};
       committed = true;
@@ -552,7 +554,7 @@ export async function startView(host: Host, signal: AbortSignal): Promise<ViewHa
     }
   }
 
-  async function open(selected?: string) {
+  async function open(selected?: GameLaunch) {
     if (!valid() || busy) return;
     setBusy(true);
     let replacement: RelaySession | null = null;
@@ -573,18 +575,17 @@ export async function startView(host: Host, signal: AbortSignal): Promise<ViewHa
       if (!valid() || current() !== live || revision !== atRevision || encodeSave(live) !== before) {
         throw new Error("The relay changed while confirming.");
       }
-      const choice = selected || await host.storage.pickFile({extensions: [".game.json"], signal});
+      const choice = selected?.path || await host.storage.pickFile({extensions: [".game.json"], signal});
       if (!choice || !valid()) return;
       const context = await gameFiles.fileContext();
       const target = context.path(choice);
-      const file = await context.files.read(target);
+      const file = await gameFiles.readCheckpoint(context, target, selected);
       if (!valid() || !context.valid()) return;
-      if (file.status === "conflict") throw new Error("Resolve the file conflict in Files first.");
-      if (file.data.byteLength > 32 * 1024 * 1024) throw new Error("Relay file is too large.");
       const text = new TextDecoder("utf-8", {fatal: true}).decode(file.data);
       const decoded = decodeSave(text);
       replacement = new RelaySession("restore", decoded.payload);
       await replacement.whenReady();
+      await file.verify();
       if (!valid() || !context.valid()) return;
       if (current() !== live || revision !== atRevision) throw new Error("The relay changed while opening.");
       session = replacement;
@@ -596,7 +597,7 @@ export async function startView(host: Host, signal: AbortSignal): Promise<ViewHa
       savedVersion = file.version;
       path.value = target;
       challenge.value = String(current().challengeId);
-      w.launchContext = {version: 1, storage: "mirror", path: target, owner};
+      w.launchContext = file.binding;
       w.title = target.split("/").pop() + " — Kinetic Relay";
       w.kineticRelay = {dirty: false};
       if (scene) scene.userData.completeAnnounced = false;
@@ -816,7 +817,7 @@ export async function startView(host: Host, signal: AbortSignal): Promise<ViewHa
     };
     renderer.setAnimationLoop(tick);
 
-    if (w.launchContext?.storage === "mirror" && w.launchContext.owner === owner) queueMicrotask(() => void open(w.launchContext?.path));
+    if (gameFiles.launch) await open(gameFiles.launch);
     else tell("Build the relay while paused, then launch the marble.");
 
     return {
