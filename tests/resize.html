@@ -1,24 +1,49 @@
 <!doctype html>
+<html lang="en">
 <meta charset="utf-8">
-<title>Board resize regression</title>
-<!-- Open in a desktop viewport 1366 pixels wide. Use the app stylesheet and
-     reproduce the renderer setting both backing dimensions after each resize. -->
-<link rel="stylesheet" href="../style.css">
-<style>*{box-sizing:border-box}</style>
-<div id="a" class="kinetic-relay" style="height:536px"><section class="relay-view"><div class="relay-layout"><div class="relay-stage" id="s"><canvas id="c"></canvas></div><aside class="relay-side"></aside></div></section></div>
-<script>
-const a=document.querySelector('#a');
-const s=document.querySelector('#s');
-const c=document.querySelector('#c');
-const sizes=[];
-for(const width of [1292,645,1292,645,1292]){
- a.style.width=width+'px';
- const w=s.clientWidth,h=s.clientHeight;
- c.width=w;
- c.height=h;
- sizes.push([s.clientWidth,s.clientHeight])
-}
-const passed=sizes.every(([w,h],i)=>h===518 && w===(i%2?319:966));
-document.body.textContent=(passed?'PASS ':'FAIL ')+JSON.stringify(sizes);
-if(!passed)throw Error('Board size changed after tiling');
+<title>Bell Works board resize regression</title>
+<link rel="stylesheet" href="../dist/index.css">
+<style>body{margin:0} #window{display:flex;flex-direction:column} canvas{display:block}</style>
+<div id="window"></div>
+<output>Testing…</output>
+<script type="module">
+import {mount} from '../dist/index.mjs';
+const session={public:{kind:'anonymous',sub:'resize-test'}};
+const node=document.querySelector('#window'),out=document.querySelector('output');
+const host={session:()=>session,w:{},storage:{signedInSubject:()=>null,workspaceOwner:()=>session.public.sub},
+  ui:{appInput:(name,value)=>Object.assign(document.createElement('input'),{name,value})}};
+const game=mount(host);
+const frame=()=>new Promise(resolve=>requestAnimationFrame(()=>requestAnimationFrame(resolve)));
+const size=async(w,h)=>{node.style.width=w+'px';node.style.height=h+'px';await frame()};
+const results=[];
+try{
+  node.append(game.element);await size(1292,636);
+  const last=node.querySelector('.cd-home-menu button');
+  if(last.textContent!=='Play puzzles'){
+    node.querySelector('.cd-home-menu button:nth-child(2)').click();
+    node.querySelector('.kr-book').click();
+  }else last.click();
+  await frame();
+  const bench=node.querySelector('.kr-mount');
+  for(const [width,height] of [[1292,636],[645,536],[360,592],[812,327],[645,536],[1292,636]]){
+    await size(width,height);
+    const r=bench.getBoundingClientRect(),canvas=bench.querySelector('.kr-board').getBoundingClientRect();
+    const b=node.getBoundingClientRect();
+    const int=n=>Math.round(n*16)/16;
+    const rect=[int(r.width),int(r.height)];
+    if(rect.some(n=>n<=0)||r.width>width||r.height>height||Math.abs(canvas.width-r.width)>1||
+       Math.abs(canvas.height-r.height)>1)throw Error('Invalid board size at '+width);
+    for(const n of node.querySelectorAll('.kr-play button,.kr-tools button')){
+      if(!n.getClientRects().length)continue;
+      const x=n.getBoundingClientRect();
+      if(x.left<b.left-1||x.right>b.right+1||x.top<b.top-1||x.bottom>b.bottom+1||
+         x.width<43.99||x.height<43.99)throw Error((n.title||n.textContent)+' clipped or too small at '+width);
+    }
+    results.push(rect.join(' × '));
+  }
+  if(results[0]!==results[5]||results[1]!==results[4])throw Error('Tiling changed the board dimensions.');
+  out.textContent='PASS '+results.join(' / ');
+}catch(e){out.textContent='FAIL '+e.message;throw e}
+finally{game.dispose();game.dispose()}
 </script>
+</html>

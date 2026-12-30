@@ -1,3 +1,12 @@
 {
-  "assets": []
+  "assets": [
+    "assets/alfa-slab-one-LICENSE.txt",
+    "assets/alfa-slab-one.woff2",
+    "assets/bench.webp",
+    "assets/cover.webp",
+    "assets/escapement.mp3",
+    "assets/movement.mp3",
+    "assets/rapier-LICENSE.txt",
+    "assets/three-LICENSE.txt"
+  ]
 }
